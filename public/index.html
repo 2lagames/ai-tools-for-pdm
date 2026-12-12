@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Кто выгуливает Бориса</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header class="header">
+      <p class="brand">Догяндекс · московский офис</p>
+      <h1>Кто выгуливает Бориса</h1>
+      <p class="subtitle">Пять слотов прогулок на сегодня. Выберите свободное время и подтвердите запись.</p>
+      <time id="current-date" class="current-date"></time>
+    </header>
+
+    <main class="layout">
+      <section class="walks" aria-labelledby="walks-title">
+        <h2 id="walks-title">Прогулки на сегодня</h2>
+        <ul class="slots" id="slots"></ul>
+        <p class="status" id="status" role="status" hidden></p>
+      </section>
+
+      <aside class="feeding" aria-labelledby="feeding-title">
+        <h2 id="feeding-title">Последнее кормление</h2>
+        <div id="feeding-info" class="feeding-info"></div>
+
+        <form id="feeding-form" class="feeding-form">
+          <label class="field-label" for="feeding-name">Кто покормил Бориса</label>
+          <input
+            id="feeding-name"
+            name="employeeName"
+            type="text"
+            placeholder="Например, Илья Примеров"
+            maxlength="120"
+            autocomplete="name"
+          />
+          <button class="button button--secondary" type="submit">Отметить кормление</button>
+        </form>
+
+        <p id="feeding-alert" class="slot-alert" role="alert" hidden></p>
+      </aside>
+    </main>
+
+    <script src="/app.js"></script>
+  </body>
+</html>
