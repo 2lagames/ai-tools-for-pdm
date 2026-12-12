@@ -6,6 +6,8 @@ const feedingFormEl = document.getElementById('feeding-form');
 const feedingInputEl = document.getElementById('feeding-name');
 const feedingAlertEl = document.getElementById('feeding-alert');
 
+let closeOpenForm = null;
+
 const walkDateFormatter = new Intl.DateTimeFormat('ru-RU', {
   timeZone: 'Europe/Moscow',
   day: 'numeric',
@@ -51,13 +53,14 @@ function renderFeeding(state) {
   feedingInfoEl.append(el('p', 'feeding-name', state.lastFeeding.employee_name), time);
 }
 
-function renderState(state) {
+function renderState(state, conflict) {
   renderDate(state);
-  renderSlots(state);
+  renderSlots(state, conflict);
   renderFeeding(state);
 }
 
 function renderSlots(state, conflict) {
+  closeOpenForm = null;
   slotsEl.replaceChildren();
   for (const slot of state.slots) {
     const message = conflict && conflict.slotTime === slot.slot_time ? conflict.message : '';
@@ -67,14 +70,16 @@ function renderSlots(state, conflict) {
 
 function createSlot(slot, message) {
   const booked = slot.booked_by !== null;
+  const time = slot.slot_time;
   const card = el('li', 'slot ' + (booked ? 'slot--booked' : 'slot--free'));
 
   const head = el('div', 'slot-head');
-  head.append(el('span', 'slot-time', slot.slot_time));
+  head.append(el('span', 'slot-time', time));
   head.append(el('span', 'badge', booked ? 'Занят' : 'Свободен'));
   card.append(head);
 
   const alert = el('p', 'slot-alert', message);
+  alert.id = 'slot-alert-' + time.replace(':', '');
   alert.setAttribute('role', 'alert');
   alert.hidden = message === '';
 
@@ -83,14 +88,15 @@ function createSlot(slot, message) {
     return card;
   }
 
-  card.append(el('p', 'slot-hint', 'Слот свободен'));
   const bookButton = el('button', 'button', 'Записаться');
   bookButton.type = 'button';
+  bookButton.setAttribute('aria-label', 'Записаться на ' + time);
+  bookButton.setAttribute('aria-expanded', 'false');
   card.append(bookButton);
 
   const form = el('form', 'book-form');
   form.hidden = true;
-  const inputId = 'name-' + slot.slot_time.replace(':', '');
+  const inputId = 'name-' + time.replace(':', '');
   const label = el('label', 'field-label', 'Ваше ФИО');
   label.htmlFor = inputId;
   const input = document.createElement('input');
@@ -109,44 +115,64 @@ function createSlot(slot, message) {
   form.append(label, input, actions);
   card.append(form, alert);
 
+  function clearError() {
+    alert.textContent = '';
+    alert.hidden = true;
+    input.removeAttribute('aria-invalid');
+    input.removeAttribute('aria-describedby');
+  }
+
+  function showError(text) {
+    alert.textContent = text;
+    alert.hidden = false;
+    input.setAttribute('aria-invalid', 'true');
+    input.setAttribute('aria-describedby', alert.id);
+  }
+
+  function collapseForm() {
+    form.hidden = true;
+    bookButton.hidden = false;
+    bookButton.setAttribute('aria-expanded', 'false');
+    clearError();
+  }
+
   bookButton.addEventListener('click', () => {
+    if (closeOpenForm) closeOpenForm();
+    closeOpenForm = collapseForm;
     form.hidden = false;
     bookButton.hidden = true;
-    alert.hidden = true;
-    alert.textContent = '';
+    bookButton.setAttribute('aria-expanded', 'true');
+    clearError();
     input.focus();
   });
 
   collapse.addEventListener('click', () => {
-    form.hidden = true;
-    bookButton.hidden = false;
-    alert.hidden = true;
-    alert.textContent = '';
+    collapseForm();
+    closeOpenForm = null;
   });
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     submit.disabled = true;
+    clearError();
     try {
       const response = await fetch('/api/slots/book', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ slotTime: slot.slot_time, employeeName: input.value }),
+        body: JSON.stringify({ slotTime: time, employeeName: input.value }),
       });
       const payload = await response.json();
       if (response.status === 200) {
-        renderSlots(payload);
+        renderState(payload);
         return;
       }
       if (response.status === 409) {
-        renderSlots(payload.state, { slotTime: slot.slot_time, message: payload.error });
+        renderState(payload.state, { slotTime: time, message: payload.error });
         return;
       }
-      alert.textContent = payload.error;
-      alert.hidden = false;
+      showError(payload.error);
     } catch {
-      alert.textContent = 'Не удалось отправить запись. Попробуйте ещё раз.';
-      alert.hidden = false;
+      showError('Не удалось отправить запись. Попробуйте ещё раз.');
     } finally {
       submit.disabled = false;
     }
@@ -166,11 +192,25 @@ async function loadState() {
   }
 }
 
+function setFeedingError(message) {
+  feedingAlertEl.textContent = message;
+  feedingAlertEl.hidden = false;
+  feedingInputEl.setAttribute('aria-invalid', 'true');
+  feedingInputEl.setAttribute('aria-describedby', feedingAlertEl.id);
+}
+
+function clearFeedingError() {
+  feedingAlertEl.textContent = '';
+  feedingAlertEl.hidden = true;
+  feedingInputEl.removeAttribute('aria-invalid');
+  feedingInputEl.removeAttribute('aria-describedby');
+}
+
 feedingFormEl.addEventListener('submit', async (event) => {
   event.preventDefault();
   const submit = feedingFormEl.querySelector('button[type="submit"]');
   submit.disabled = true;
-  feedingAlertEl.hidden = true;
+  clearFeedingError();
   try {
     const response = await fetch('/api/feedings', {
       method: 'POST',
@@ -183,11 +223,9 @@ feedingFormEl.addEventListener('submit', async (event) => {
       feedingInputEl.value = '';
       return;
     }
-    feedingAlertEl.textContent = payload.error;
-    feedingAlertEl.hidden = false;
+    setFeedingError(payload.error);
   } catch {
-    feedingAlertEl.textContent = 'Не удалось отметить кормление. Попробуйте ещё раз.';
-    feedingAlertEl.hidden = false;
+    setFeedingError('Не удалось отметить кормление. Попробуйте ещё раз.');
   } finally {
     submit.disabled = false;
   }

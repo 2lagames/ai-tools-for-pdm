@@ -115,12 +115,14 @@ h1 {
 
 .feeding-form input {
   width: 100%;
+  min-height: 2.75rem;
   padding: 0.5rem 0.65rem;
   border: 1px solid var(--border);
   border-radius: 0.5rem;
   background: var(--card);
   color: var(--text);
   font: inherit;
+  font-size: 1rem;
 }
 
 .feeding-form input:focus-visible {
@@ -135,8 +137,9 @@ h1 {
 
 .slots {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
   gap: 0.75rem;
+  align-items: start;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -155,6 +158,7 @@ h1 {
 }
 
 .slot--booked {
+  border-left: 4px solid #d4cec6;
   background: var(--grey-soft);
   color: var(--muted);
 }
@@ -187,7 +191,7 @@ h1 {
 
 .slot--booked .badge {
   background: #e6e2dc;
-  color: var(--muted);
+  color: #4a453f;
 }
 
 .slot-name {
@@ -197,19 +201,19 @@ h1 {
   overflow-wrap: anywhere;
 }
 
-.slot-hint {
-  margin: 0.65rem 0 0.75rem;
-  font-size: 0.875rem;
-  color: var(--muted);
+.slot--free > .button {
+  margin-top: 0.75rem;
 }
 
 .button {
+  min-height: 2.75rem;
   padding: 0.5rem 0.9rem;
   border: 1px solid transparent;
   border-radius: 0.5rem;
   background: var(--green);
   color: #ffffff;
   font: inherit;
+  font-size: 1rem;
   font-weight: 600;
   cursor: pointer;
 }
@@ -229,6 +233,15 @@ h1 {
   color: var(--text);
 }
 
+.button--secondary {
+  background: #3a352f;
+}
+
+.button:disabled {
+  opacity: 0.65;
+  cursor: progress;
+}
+
 .book-form {
   display: grid;
   gap: 0.5rem;
@@ -242,12 +255,14 @@ h1 {
 
 .book-form input {
   width: 100%;
+  min-height: 2.75rem;
   padding: 0.5rem 0.65rem;
   border: 1px solid var(--border);
   border-radius: 0.5rem;
   background: var(--card);
   color: var(--text);
   font: inherit;
+  font-size: 1rem;
 }
 
 .book-form input:focus-visible {
@@ -279,5 +294,10 @@ h1 {
 @media (max-width: 30rem) {
   body {
     padding: 1.5rem 1rem 3rem;
+  }
+
+  .slot--free > .button,
+  .form-actions .button {
+    width: 100%;
   }
 }
