@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { bookSlot, ensureTodaySlots, getState, openDb } from './db.js';
+import { bookSlot, ensureTodaySlots, getState, openDb, recordFeeding } from './db.js';
 
 const JSON_HEADERS = { 'Content-Type': 'application/json; charset=utf-8' };
 const PUBLIC_DIR = fileURLToPath(new URL('../public/', import.meta.url));
@@ -44,6 +44,25 @@ function readBody(req) {
   });
 }
 
+async function readJsonBody(req) {
+  let raw;
+  try {
+    raw = await readBody(req);
+  } catch (error) {
+    return { ok: false, status: error.status, error: error.error };
+  }
+  let body;
+  try {
+    body = JSON.parse(raw);
+  } catch {
+    body = null;
+  }
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return { ok: false, status: 400, error: 'Некорректный JSON' };
+  }
+  return { ok: true, body };
+}
+
 export function createServer(db) {
   return http.createServer(async (req, res) => {
     const { pathname } = new URL(req.url, 'http://localhost');
@@ -54,33 +73,36 @@ export function createServer(db) {
     }
 
     if (req.method === 'POST' && pathname === '/api/slots/book') {
-      let raw;
-      try {
-        raw = await readBody(req);
-      } catch (error) {
-        sendJson(res, error.status, { error: error.error });
-        return;
-      }
-
-      let body;
-      try {
-        body = JSON.parse(raw);
-      } catch {
-        body = null;
-      }
-      if (!body || typeof body !== 'object' || Array.isArray(body)) {
-        sendJson(res, 400, { error: 'Некорректный JSON' });
+      const parsed = await readJsonBody(req);
+      if (!parsed.ok) {
+        sendJson(res, parsed.status, { error: parsed.error });
         return;
       }
 
       const result = bookSlot(db, {
-        slotTime: body.slotTime,
-        employeeName: body.employeeName,
+        slotTime: parsed.body.slotTime,
+        employeeName: parsed.body.employeeName,
       });
       if (result.status === 409) {
         sendJson(res, 409, { error: result.error, state: result.state });
       } else if (result.status === 200) {
         sendJson(res, 200, result.state);
+      } else {
+        sendJson(res, result.status, { error: result.error });
+      }
+      return;
+    }
+
+    if (req.method === 'POST' && pathname === '/api/feedings') {
+      const parsed = await readJsonBody(req);
+      if (!parsed.ok) {
+        sendJson(res, parsed.status, { error: parsed.error });
+        return;
+      }
+
+      const result = recordFeeding(db, { employeeName: parsed.body.employeeName });
+      if (result.ok) {
+        sendJson(res, 201, result.state);
       } else {
         sendJson(res, result.status, { error: result.error });
       }

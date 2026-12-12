@@ -1,22 +1,60 @@
 const slotsEl = document.getElementById('slots');
 const statusEl = document.getElementById('status');
+const dateEl = document.getElementById('current-date');
+const feedingInfoEl = document.getElementById('feeding-info');
+const feedingFormEl = document.getElementById('feeding-form');
+const feedingInputEl = document.getElementById('feeding-name');
+const feedingAlertEl = document.getElementById('feeding-alert');
 
-const dateParts = new Intl.DateTimeFormat('ru-RU', {
+const walkDateFormatter = new Intl.DateTimeFormat('ru-RU', {
   timeZone: 'Europe/Moscow',
   day: 'numeric',
   month: 'long',
   year: 'numeric',
-}).formatToParts(new Date());
-document.getElementById('current-date').textContent = dateParts
-  .filter((part) => part.type !== 'literal')
-  .map((part) => part.value)
-  .join(' ');
+});
+const feedingDateFormatter = new Intl.DateTimeFormat('ru-RU', {
+  timeZone: 'Europe/Moscow',
+  day: 'numeric',
+  month: 'long',
+});
+const feedingTimeFormatter = new Intl.DateTimeFormat('ru-RU', {
+  timeZone: 'Europe/Moscow',
+  hour: '2-digit',
+  minute: '2-digit',
+});
 
 function el(tag, className, text) {
   const node = document.createElement(tag);
   if (className) node.className = className;
   if (text) node.textContent = text;
   return node;
+}
+
+function renderDate(state) {
+  dateEl.textContent = walkDateFormatter.format(new Date(state.date + 'T12:00:00Z'));
+  dateEl.setAttribute('datetime', state.date);
+}
+
+function renderFeeding(state) {
+  feedingInfoEl.replaceChildren();
+  if (!state.lastFeeding) {
+    feedingInfoEl.append(el('p', null, 'Кормлений пока не отмечали'));
+    return;
+  }
+  const fedAt = new Date(state.lastFeeding.fed_at);
+  const time = el(
+    'time',
+    null,
+    feedingDateFormatter.format(fedAt) + ', ' + feedingTimeFormatter.format(fedAt)
+  );
+  time.setAttribute('datetime', state.lastFeeding.fed_at);
+  feedingInfoEl.append(el('p', 'feeding-name', state.lastFeeding.employee_name), time);
+}
+
+function renderState(state) {
+  renderDate(state);
+  renderSlots(state);
+  renderFeeding(state);
 }
 
 function renderSlots(state, conflict) {
@@ -121,11 +159,38 @@ async function loadState() {
   try {
     const response = await fetch('/api/state');
     if (!response.ok) throw new Error('bad status');
-    renderSlots(await response.json());
+    renderState(await response.json());
   } catch {
     statusEl.textContent = 'Не удалось загрузить слоты. Обновите страницу.';
     statusEl.hidden = false;
   }
 }
+
+feedingFormEl.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const submit = feedingFormEl.querySelector('button[type="submit"]');
+  submit.disabled = true;
+  feedingAlertEl.hidden = true;
+  try {
+    const response = await fetch('/api/feedings', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ employeeName: feedingInputEl.value }),
+    });
+    const payload = await response.json();
+    if (response.status === 201) {
+      renderState(payload);
+      feedingInputEl.value = '';
+      return;
+    }
+    feedingAlertEl.textContent = payload.error;
+    feedingAlertEl.hidden = false;
+  } catch {
+    feedingAlertEl.textContent = 'Не удалось отметить кормление. Попробуйте ещё раз.';
+    feedingAlertEl.hidden = false;
+  } finally {
+    submit.disabled = false;
+  }
+});
 
 loadState();

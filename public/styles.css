@@ -73,6 +73,61 @@ h1 {
   align-items: start;
 }
 
+@media (min-width: 56rem) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr) 20rem;
+  }
+}
+
+.feeding {
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: 0.875rem;
+  background: var(--card);
+}
+
+.feeding h2 {
+  margin: 0 0 0.75rem;
+  font-size: 0.9375rem;
+}
+
+.feeding-info {
+  margin-bottom: 1rem;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.feeding-info p {
+  margin: 0;
+}
+
+.feeding-name {
+  margin: 0 0 0.15rem;
+  font-weight: 600;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.feeding-form {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.feeding-form input {
+  width: 100%;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+}
+
+.feeding-form input:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 1px;
+}
+
 .walks h2 {
   margin: 0 0 1rem;
   font-size: 1.125rem;

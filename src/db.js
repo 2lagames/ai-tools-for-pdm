@@ -58,6 +58,17 @@ export function ensureTodaySlots(db, walkDate = getMoscowDate()) {
   }
 }
 
+function validateEmployeeName(employeeName) {
+  const name = typeof employeeName === 'string' ? employeeName.trim() : '';
+  if (!name) {
+    return { ok: false, status: 400, error: 'Введите ФИО' };
+  }
+  if (name.length > 120) {
+    return { ok: false, status: 400, error: 'ФИО слишком длинное (до 120 символов)' };
+  }
+  return { ok: true, name };
+}
+
 export function bookSlot(db, {
   slotTime,
   employeeName,
@@ -67,13 +78,11 @@ export function bookSlot(db, {
   if (!SLOT_TIMES.includes(slotTime)) {
     return { ok: false, status: 400, error: 'Некорректный слот прогулки' };
   }
-  const name = typeof employeeName === 'string' ? employeeName.trim() : '';
-  if (!name) {
-    return { ok: false, status: 400, error: 'Введите ФИО' };
+  const checked = validateEmployeeName(employeeName);
+  if (!checked.ok) {
+    return checked;
   }
-  if (name.length > 120) {
-    return { ok: false, status: 400, error: 'ФИО слишком длинное (до 120 символов)' };
-  }
+  const name = checked.name;
 
   ensureTodaySlots(db, walkDate);
   const result = db
@@ -95,6 +104,22 @@ export function bookSlot(db, {
     error: 'Слот ' + slotTime + ' уже занят (' + current.booked_by + ')',
     state: getState(db, walkDate),
   };
+}
+
+export function recordFeeding(db, {
+  employeeName,
+  walkDate = getMoscowDate(),
+  now = new Date(),
+}) {
+  const checked = validateEmployeeName(employeeName);
+  if (!checked.ok) {
+    return checked;
+  }
+  db.prepare('INSERT INTO feedings (employee_name, fed_at) VALUES (?, ?)').run(
+    checked.name,
+    now.toISOString()
+  );
+  return { ok: true, status: 201, state: getState(db, walkDate) };
 }
 
 export function getState(db, walkDate = getMoscowDate()) {

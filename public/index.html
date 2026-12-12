@@ -20,6 +20,26 @@
         <ul class="slots" id="slots"></ul>
         <p class="status" id="status" role="status" hidden></p>
       </section>
+
+      <aside class="feeding" aria-labelledby="feeding-title">
+        <h2 id="feeding-title">Последнее кормление</h2>
+        <div id="feeding-info" class="feeding-info"></div>
+
+        <form id="feeding-form" class="feeding-form">
+          <label class="field-label" for="feeding-name">Кто покормил Бориса</label>
+          <input
+            id="feeding-name"
+            name="employeeName"
+            type="text"
+            placeholder="Например, Илья Примеров"
+            maxlength="120"
+            autocomplete="name"
+          />
+          <button class="button" type="submit">Отметить кормление</button>
+        </form>
+
+        <p id="feeding-alert" class="slot-alert" role="alert" hidden></p>
+      </aside>
     </main>
 
     <script src="/app.js"></script>
