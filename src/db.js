@@ -1,0 +1,72 @@
+import { mkdirSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { DatabaseSync } from 'node:sqlite';
+
+export const SLOT_TIMES = ['09:00', '11:00', '13:00', '15:00', '17:00'];
+
+const DEFAULT_DB_PATH = fileURLToPath(new URL('../data/boris.sqlite', import.meta.url));
+
+const SCHEMA = `
+CREATE TABLE IF NOT EXISTS walk_slots (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  walk_date TEXT NOT NULL,
+  slot_time TEXT NOT NULL,
+  booked_by TEXT,
+  booked_at TEXT,
+  UNIQUE (walk_date, slot_time),
+  CHECK (
+    (booked_by IS NULL AND booked_at IS NULL)
+    OR
+    (booked_by IS NOT NULL AND booked_at IS NOT NULL)
+  )
+);
+
+CREATE TABLE IF NOT EXISTS feedings (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  employee_name TEXT NOT NULL,
+  fed_at TEXT NOT NULL
+);
+`;
+
+export function getMoscowDate(now = new Date()) {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Europe/Moscow',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(now);
+  const part = (type) => parts.find((item) => item.type === type).value;
+  return `${part('year')}-${part('month')}-${part('day')}`;
+}
+
+export function openDb(dbPath = process.env.DB_PATH || DEFAULT_DB_PATH) {
+  if (dbPath !== ':memory:') {
+    mkdirSync(path.dirname(dbPath), { recursive: true });
+  }
+  const db = new DatabaseSync(dbPath);
+  db.exec(SCHEMA);
+  return db;
+}
+
+export function ensureTodaySlots(db, walkDate = getMoscowDate()) {
+  const insert = db.prepare(
+    'INSERT OR IGNORE INTO walk_slots (walk_date, slot_time) VALUES (?, ?)'
+  );
+  for (const slotTime of SLOT_TIMES) {
+    insert.run(walkDate, slotTime);
+  }
+}
+
+export function getState(db, walkDate = getMoscowDate()) {
+  ensureTodaySlots(db, walkDate);
+  const slots = db
+    .prepare(
+      'SELECT id, walk_date, slot_time, booked_by, booked_at FROM walk_slots WHERE walk_date = ? ORDER BY slot_time ASC'
+    )
+    .all(walkDate);
+  const lastFeeding = db
+    .prepare('SELECT id, employee_name, fed_at FROM feedings ORDER BY id DESC LIMIT 1')
+    .get();
+  return { date: walkDate, slots, lastFeeding: lastFeeding ?? null };
+}

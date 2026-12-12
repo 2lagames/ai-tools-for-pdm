@@ -14,7 +14,7 @@
 | Этап | Задача / Issue | Связанные DoD | Способ проверки | Статус |
 | --- | --- | --- | --- | --- |
 | 0 | Подготовка: `.gitignore`, `README.md`, `PLAN.md`, `AGENTS.md`, `opencode.jsonc`, включение Issues и создание задач `#1`-`#5` | Подготовка | Проверка файлов, `git status`, `git check-ignore`, `gh issue list` | Выполнен |
-| 1 | [#1 Каркас Node.js + SQLite (схема и 5 слотов на текущую дату)](https://github.com/2lagames/ai-tools-for-pdm/issues/1) | DoD #1, #5 (база) | `npm start`, автопроверка схемы, 5 слотов на дату `Europe/Moscow` и персистентности файла БД | Запланирован |
+| 1 | [#1 Каркас Node.js + SQLite (схема и 5 слотов на текущую дату)](https://github.com/2lagames/ai-tools-for-pdm/issues/1) | DoD #1, #5 (база) | `npm test` (5/5), `npm start` + `GET /api/state` (200, 5 слотов) + файл `data/boris.sqlite` | Выполнен |
 | 2 | [#2 Главный сценарий — просмотр слотов и атомарная запись на прогулку](https://github.com/2lagames/ai-tools-for-pdm/issues/2) | DoD #1, #2, #3, #4, #5 | Автотесты записи, пустого ФИО и `409 Conflict`; ручная проверка + reload + второй браузер | Запланирован |
 | 3 | [#3 Карточка «Последнее кормление»](https://github.com/2lagames/ai-tools-for-pdm/issues/3) | DoD #5, #6 | Автотесты пустого состояния, новой отметки и обновления; ручная проверка + reload + второй браузер | Запланирован |
 | 4 | [#4 Адаптивность (широкий/узкий экран) и полировка под 7 DoD](https://github.com/2lagames/ai-tools-for-pdm/issues/4) | DoD #2, #7 (регрессия #1–#6) | Проверка в браузере на широком (≥1280px) и узком (~375px) экране + прогон всех автотестов | Запланирован |
