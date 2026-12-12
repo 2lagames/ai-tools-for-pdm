@@ -58,6 +58,45 @@ export function ensureTodaySlots(db, walkDate = getMoscowDate()) {
   }
 }
 
+export function bookSlot(db, {
+  slotTime,
+  employeeName,
+  walkDate = getMoscowDate(),
+  now = new Date(),
+}) {
+  if (!SLOT_TIMES.includes(slotTime)) {
+    return { ok: false, status: 400, error: 'Некорректный слот прогулки' };
+  }
+  const name = typeof employeeName === 'string' ? employeeName.trim() : '';
+  if (!name) {
+    return { ok: false, status: 400, error: 'Введите ФИО' };
+  }
+  if (name.length > 120) {
+    return { ok: false, status: 400, error: 'ФИО слишком длинное (до 120 символов)' };
+  }
+
+  ensureTodaySlots(db, walkDate);
+  const result = db
+    .prepare(
+      'UPDATE walk_slots SET booked_by = ?, booked_at = ? WHERE walk_date = ? AND slot_time = ? AND booked_by IS NULL'
+    )
+    .run(name, now.toISOString(), walkDate, slotTime);
+
+  if (result.changes === 1) {
+    return { ok: true, status: 200, state: getState(db, walkDate) };
+  }
+
+  const current = db
+    .prepare('SELECT booked_by FROM walk_slots WHERE walk_date = ? AND slot_time = ?')
+    .get(walkDate, slotTime);
+  return {
+    ok: false,
+    status: 409,
+    error: 'Слот ' + slotTime + ' уже занят (' + current.booked_by + ')',
+    state: getState(db, walkDate),
+  };
+}
+
 export function getState(db, walkDate = getMoscowDate()) {
   ensureTodaySlots(db, walkDate);
   const slots = db
