@@ -59,6 +59,20 @@ npm start
 - реальные ФИО, рабочие данные, секреты и внешние интеграции;
 - обязательный деплой, масштабирование и production-grade эксплуатация.
 
+## Пакет доказательств (`evidence/`)
+
+- [Карточка кейса](./evidence/case-card.md) - контекст, гипотеза, стек, границы и соответствие 7 DoD.
+- [Короткое демо](./evidence/demo.md) - пошаговый прогон всех 6 шагов smoke-check со встроенными скриншотами и инструкцией воспроизведения.
+- [След ключевой итерации с ИИ](./evidence/ai-iteration-trace.md) - браузерный аудит, постановка ТЗ и приёмка этапа 4.
+- 7 скриншотов фактически проверенных состояний:
+  - [01-initial-5-slots.png](./evidence/01-initial-5-slots.png) - старт: текущая дата и 5 свободных слотов;
+  - [02-slot-booked.png](./evidence/02-slot-booked.png) - запись «Анна Тестова» в слот `09:00`;
+  - [03-conflict-409.png](./evidence/03-conflict-409.png) - отказ `409 Conflict` при повторной записи в слот `11:00`;
+  - [04-reload-second-tab.png](./evidence/04-reload-second-tab.png) - сохранение состояния в SQLite после `reload` во второй вкладке;
+  - [05-feeding-updated.png](./evidence/05-feeding-updated.png) - обновление карточки «Последнее кормление» («Илья Примеров»);
+  - [06-wide-desktop.png](./evidence/06-wide-desktop.png) - широкий экран `1280×800`;
+  - [07-narrow-mobile.png](./evidence/07-narrow-mobile.png) - узкий экран `375×812` без горизонтального скролла.
+
 ## Рабочие документы
 
 - [spec.md](./spec.md) - источник продуктовых и технических требований, SQLite-схема, 7 DoD и smoke-check.

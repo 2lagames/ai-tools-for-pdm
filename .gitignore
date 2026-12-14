@@ -12,9 +12,6 @@ data/
 .env
 .env.*
 
-# Submission evidence (screenshots, demo, case card, AI trace) — kept local outside public repo
-evidence/
-
 # Logs and OS files
 *.log
 .DS_Store
